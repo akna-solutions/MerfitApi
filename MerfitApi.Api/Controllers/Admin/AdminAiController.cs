@@ -38,4 +38,10 @@ public class AdminAiController : AdminControllerBase
     [HttpGet("statistics")]
     public async Task<ActionResult<ApiResponse<AdminAiStatisticsDto>>> GetStatistics(CancellationToken cancellationToken)
         => SuccessResponse(await _service.GetStatisticsAsync(cancellationToken));
+
+    /// <summary>Fotograf analizi maliyet raporu. ?from&amp;to (UTC; varsayilan son 30 gun), ?userId, sayfalama kullanicilar icindir.</summary>
+    [HttpGet("food-analysis/costs")]
+    public async Task<ActionResult<ApiResponse<AdminFoodAnalysisCostReportDto>>> GetFoodAnalysisCosts(
+        [FromQuery] AdminFoodAnalysisCostRequest request, CancellationToken cancellationToken)
+        => SuccessResponse(await _service.GetFoodAnalysisCostsAsync(request, cancellationToken));
 }

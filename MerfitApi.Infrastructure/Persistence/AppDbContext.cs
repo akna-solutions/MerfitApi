@@ -342,6 +342,11 @@ public class AppDbContext : DbContext
     public DbSet<AiGenerationResult> AiGenerationResults => Set<AiGenerationResult>();
 
     /// <summary>
+    /// MerfitCustomerApi fotograf analizi kayitlari (salt-okunur; maliyet raporu).
+    /// </summary>
+    public DbSet<FoodPhotoAnalysis> FoodPhotoAnalyses => Set<FoodPhotoAnalysis>();
+
+    /// <summary>
     /// Language kayitlarina erisim saglayan DbSet.
     /// </summary>
     public DbSet<Language> Languages => Set<Language>();

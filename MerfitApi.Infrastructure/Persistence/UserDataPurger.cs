@@ -43,6 +43,12 @@ public class UserDataPurger : IUserDataPurger
         ("workout.WorkoutPlan", """DELETE FROM workout."WorkoutPlan" WHERE "UserId" = {0}"""),
 
         // Beslenme
+        // Fotograf analizi (MerfitCustomerApi); kalemler MealItem'a SET NULL ile bagli, once silinir.
+        ("nutrition.FoodAnalysisItem", """
+            DELETE FROM nutrition."FoodAnalysisItem" WHERE "FoodAnalysisId" IN (
+                SELECT "Id" FROM nutrition."FoodAnalysis" WHERE "UserId" = {0})
+            """),
+        ("nutrition.FoodAnalysis", """DELETE FROM nutrition."FoodAnalysis" WHERE "UserId" = {0}"""),
         ("nutrition.MealItem", """
             DELETE FROM nutrition."MealItem" WHERE "MealId" IN (
                 SELECT "Id" FROM nutrition."Meal" WHERE "UserId" = {0})

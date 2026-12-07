@@ -15,4 +15,7 @@ public interface IAdminAiService
     Task<AdminAiResultDetailDto> GetResultByIdAsync(long id, CancellationToken cancellationToken = default);
 
     Task<AdminAiStatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Fotograf analizi token/maliyet raporu (toplam, model ve kullanici bazli).</summary>
+    Task<AdminFoodAnalysisCostReportDto> GetFoodAnalysisCostsAsync(AdminFoodAnalysisCostRequest request, CancellationToken cancellationToken = default);
 }
