@@ -70,3 +70,55 @@ public class AdminAiDistributionItemDto
     public string Key { get; set; } = string.Empty;
     public long Count { get; set; }
 }
+
+/// <summary>GET /api/admin/ai/food-analysis/costs sorgusu. Tarih verilmezse son 30 gun.</summary>
+public class AdminFoodAnalysisCostRequest : PagedRequest
+{
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+    public long? UserId { get; set; }
+}
+
+/// <summary>Fotograf analizi maliyet raporu: toplamlar, model dagilimi ve kullanici bazli maliyet.</summary>
+public class AdminFoodAnalysisCostReportDto
+{
+    public DateTime From { get; set; }
+    public DateTime To { get; set; }
+    public long TotalAnalyses { get; set; }
+    public long ConfirmedAnalyses { get; set; }
+    public long FailedAnalyses { get; set; }
+    public long TotalInputTokens { get; set; }
+    public long TotalOutputTokens { get; set; }
+    /// <summary>Fiyati bilinen analizlerin toplam tahmini maliyeti (USD).</summary>
+    public decimal TotalEstimatedCostUsd { get; set; }
+    /// <summary>Model fiyati yapilandirilmadigi icin maliyeti hesaplanamayan analiz sayisi.</summary>
+    public long UnpricedAnalyses { get; set; }
+    /// <summary>Ucretsiz katmanla (maliyet 0, veriler Google urun gelistirmede kullanilabilir) yapilan analiz sayisi.</summary>
+    public long FreeTierAnalyses { get; set; }
+    public List<AdminFoodAnalysisModelCostDto> Models { get; set; } = new();
+    /// <summary>Maliyete gore azalan sirali kullanicilar.</summary>
+    public PagedResult<AdminFoodAnalysisUserCostDto> Users { get; set; } = null!;
+}
+
+public class AdminFoodAnalysisModelCostDto
+{
+    public string Model { get; set; } = string.Empty;
+    public bool IsPaidTier { get; set; }
+    public long Analyses { get; set; }
+    public long InputTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public decimal EstimatedCostUsd { get; set; }
+}
+
+public class AdminFoodAnalysisUserCostDto
+{
+    public long UserId { get; set; }
+    public string UserEmail { get; set; } = string.Empty;
+    public long Analyses { get; set; }
+    public long ConfirmedAnalyses { get; set; }
+    public long FailedAnalyses { get; set; }
+    public long InputTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public decimal EstimatedCostUsd { get; set; }
+    public DateTime LastAnalysisAt { get; set; }
+}

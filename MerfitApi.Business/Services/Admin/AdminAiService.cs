@@ -203,4 +203,100 @@ public class AdminAiService : IAdminAiService
                 .ToList(),
         };
     }
+
+    public async Task<AdminFoodAnalysisCostReportDto> GetFoodAnalysisCostsAsync(AdminFoodAnalysisCostRequest request, CancellationToken cancellationToken = default)
+    {
+        var to = request.To ?? DateTime.UtcNow;
+        var from = request.From ?? to.AddDays(-30);
+        if (from > to) throw new AppValidationException(nameof(request.From), "Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+
+        var query = _unitOfWork.Repository<FoodPhotoAnalysis>().GetQueryable()
+            .Where(x => x.CreatedAt >= from && x.CreatedAt <= to);
+        if (request.UserId.HasValue) query = query.Where(x => x.UserId == request.UserId.Value);
+
+        var models = await query
+            .GroupBy(x => new { x.Model, x.IsPaidTier })
+            .Select(g => new
+            {
+                g.Key.Model,
+                g.Key.IsPaidTier,
+                Analyses = g.LongCount(),
+                Confirmed = g.LongCount(x => x.Status == "Confirmed"),
+                Failed = g.LongCount(x => x.Status == "Failed"),
+                Unpriced = g.LongCount(x => x.EstimatedCostUsd == null),
+                InputTokens = g.Sum(x => (long)x.InputTokens),
+                OutputTokens = g.Sum(x => (long)x.OutputTokens),
+                Cost = g.Sum(x => x.EstimatedCostUsd ?? 0m),
+            })
+            .ToListAsync(cancellationToken);
+
+        var userGroups = query
+            .GroupBy(x => x.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                Analyses = g.LongCount(),
+                Confirmed = g.LongCount(x => x.Status == "Confirmed"),
+                Failed = g.LongCount(x => x.Status == "Failed"),
+                InputTokens = g.Sum(x => (long)x.InputTokens),
+                OutputTokens = g.Sum(x => (long)x.OutputTokens),
+                Cost = g.Sum(x => x.EstimatedCostUsd ?? 0m),
+                Last = g.Max(x => x.CreatedAt),
+            });
+
+        var userCount = await userGroups.LongCountAsync(cancellationToken);
+        var userPage = await userGroups
+            .OrderByDescending(x => x.Cost)
+            .ThenByDescending(x => x.Analyses)
+            .ThenBy(x => x.UserId)
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        var userIds = userPage.Select(x => x.UserId).ToList();
+        var emails = await _unitOfWork.Repository<ApplicationUser>().GetQueryable()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email })
+            .ToDictionaryAsync(u => u.Id, u => u.Email, cancellationToken);
+
+        var users = userPage.Select(x => new AdminFoodAnalysisUserCostDto
+        {
+            UserId = x.UserId,
+            UserEmail = emails.GetValueOrDefault(x.UserId) ?? "-",
+            Analyses = x.Analyses,
+            ConfirmedAnalyses = x.Confirmed,
+            FailedAnalyses = x.Failed,
+            InputTokens = x.InputTokens,
+            OutputTokens = x.OutputTokens,
+            EstimatedCostUsd = Math.Round(x.Cost, 6),
+            LastAnalysisAt = x.Last,
+        }).ToList();
+
+        return new AdminFoodAnalysisCostReportDto
+        {
+            From = from,
+            To = to,
+            TotalAnalyses = models.Sum(x => x.Analyses),
+            ConfirmedAnalyses = models.Sum(x => x.Confirmed),
+            FailedAnalyses = models.Sum(x => x.Failed),
+            TotalInputTokens = models.Sum(x => x.InputTokens),
+            TotalOutputTokens = models.Sum(x => x.OutputTokens),
+            TotalEstimatedCostUsd = Math.Round(models.Sum(x => x.Cost), 6),
+            UnpricedAnalyses = models.Sum(x => x.Unpriced),
+            FreeTierAnalyses = models.Where(x => !x.IsPaidTier).Sum(x => x.Analyses),
+            Models = models
+                .OrderByDescending(x => x.Cost).ThenByDescending(x => x.Analyses)
+                .Select(x => new AdminFoodAnalysisModelCostDto
+                {
+                    Model = x.Model,
+                    IsPaidTier = x.IsPaidTier,
+                    Analyses = x.Analyses,
+                    InputTokens = x.InputTokens,
+                    OutputTokens = x.OutputTokens,
+                    EstimatedCostUsd = Math.Round(x.Cost, 6),
+                })
+                .ToList(),
+            Users = PagedResult<AdminFoodAnalysisUserCostDto>.Create(users, request.Page, request.PageSize, userCount),
+        };
+    }
 }
