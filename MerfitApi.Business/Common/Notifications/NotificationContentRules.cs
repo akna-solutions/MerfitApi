@@ -20,6 +20,8 @@ public static class NotificationContentRules
     {
         NotificationRuleKind.NutritionReminder => NotificationType.NutritionReminder,
         NotificationRuleKind.WorkoutReminder => NotificationType.WorkoutReminder,
+        NotificationRuleKind.ScoreUpdate => NotificationType.LeaderboardUpdate,
+        // RestDayReminder: dinlenme gunu mini oyun mesaji da motivasyon turundedir.
         _ => NotificationType.DailyMotivation,
     };
 
@@ -27,6 +29,8 @@ public static class NotificationContentRules
     {
         NotificationType.NutritionReminder => Set(NotificationTemplateRenderer.FirstName, NotificationTemplateRenderer.MealName),
         NotificationType.WorkoutReminder => Set(NotificationTemplateRenderer.FirstName, NotificationTemplateRenderer.WorkoutName),
+        NotificationType.LeaderboardUpdate => Set(NotificationTemplateRenderer.FirstName, NotificationTemplateRenderer.Score,
+            NotificationTemplateRenderer.Rank, NotificationTemplateRenderer.TotalUsers),
         NotificationType.Reward => Set(NotificationTemplateRenderer.FirstName, NotificationTemplateRenderer.RewardTitle,
             NotificationTemplateRenderer.Rank, NotificationTemplateRenderer.PeriodLabel),
         _ => Set(NotificationTemplateRenderer.FirstName),
@@ -53,6 +57,8 @@ public static class NotificationContentRules
         [NotificationTemplateRenderer.RewardTitle] = "Merfit Plus 1 Ay",
         [NotificationTemplateRenderer.Rank] = "1",
         [NotificationTemplateRenderer.PeriodLabel] = "Ekim 2026",
+        [NotificationTemplateRenderer.Score] = "340",
+        [NotificationTemplateRenderer.TotalUsers] = "120",
     };
 
     private static readonly string[] MonthNames =
